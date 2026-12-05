@@ -35,16 +35,14 @@ jobs:
           path: |
             banggal-hymn-apk-kit/.buildozer
             ~/.buildozer
-          key: ${{ runner.os }}-buildozer-v4-${{ hashFiles('banggal-hymn-apk-kit/buildozer.spec') }}
+          key: ${{ runner.os }}-buildozer-v5-${{ hashFiles('banggal-hymn-apk-kit/buildozer.spec') }}
           restore-keys: |
-            ${{ runner.os }}-buildozer-v4-
+            ${{ runner.os }}-buildozer-v5-
 
-      - name: Install Buildozer, Cython and patch p4a
+      - name: Install Buildozer and Cython
         run: |
           python -m pip install "pip<24.1" "setuptools<70.0" "wheel<0.44"
-          pip install "cython<3.0" buildozer "virtualenv<20.26" python-for-android
-          P4A_BUILD=$(python -c "import pythonforandroid.build as b; print(b.__file__)")
-          sed -i 's/pip install -U pip/pip install "pip<24.1" "setuptools<70.0"/g' "$P4A_BUILD"
+          pip install "cython<3.0" buildozer "virtualenv<20.26"
 
       - name: Pre-install Android build-tools 34.0.0 and link tools
         run: |
@@ -55,13 +53,26 @@ jobs:
           yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk --licenses
           ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0" "platform-tools" "platforms;android-33"
 
-      - name: Build Debug APK
+      - name: Build Debug APK with Auto-Patch
         working-directory: ./banggal-hymn-apk-kit
         env:
           JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
         run: |
           export PATH=$JAVA_HOME/bin:$PATH
+          # 백그라운드 감시자로 Buildozer가 python-for-android를 다운받는 즉시 pip 업그레이드 버그 제거
+          (
+            while true; do
+              if [ -f ".buildozer/android/platform/python-for-android/pythonforandroid/build.py" ]; then
+                sed -i 's/pip install -U pip/echo skip_pip_upgrade/g' .buildozer/android/platform/python-for-android/pythonforandroid/build.py
+              fi
+              sleep 2
+            done
+          ) &
+          WATCHER_PID=$!
           yes | buildozer -v android debug
+          BUILD_STATUS=$?
+          kill $WATCHER_PID || true
+          exit $BUILD_STATUS
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
