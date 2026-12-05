@@ -1,28 +1,56 @@
-name: Build Python Android APK
+name: Build Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  build-apk:
+    name: Build Kivy APK with Buildozer
+    runs-on: ubuntu-22.04
 
     steps:
-      - name: 코드 가져오기
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Buildozer로 APK 빌드하기
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          command: buildozer android debug
-          workdir: banggal-hymn-apk-kit
-          buildozer_version: stable
+          python-version: "3.10"
 
-      - name: 빌드된 APK 파일 저장(업로드)
+      - name: Install system dependencies for Buildozer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip openjdk-17-jdk autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 \
+            cmake libffi-dev libssl-dev ccache lld
+
+      - name: Cache Buildozer global and local directories
+        uses: actions/cache@v4
+        with:
+          path: |
+            .buildozer
+            ~/.buildozer
+          key: ${{ runner.os }}-buildozer-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            ${{ runner.os }}-buildozer-
+
+      - name: Install Buildozer and Cython
+        run: |
+          python -m pip install --upgrade pip
+          pip install "cython<3.0" buildozer virtualenv
+
+      - name: Build Debug APK
+        run: |
+          yes | buildozer -v android debug
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: package
-          path: ${{ steps.buildozer.outputs.filename }}
+          name: banggal-hymn-apk
+          path: bin/*.apk
+          retention-days: 30
