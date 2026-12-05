@@ -33,9 +33,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            .buildozer
+            banggal-hymn-apk-kit/.buildozer
             ~/.buildozer
-          key: ${{ runner.os }}-buildozer-${{ hashFiles('buildozer.spec') }}
+          key: ${{ runner.os }}-buildozer-${{ hashFiles('banggal-hymn-apk-kit/buildozer.spec') }}
           restore-keys: |
             ${{ runner.os }}-buildozer-
 
@@ -45,6 +45,7 @@ jobs:
           pip install "cython<3.0" buildozer virtualenv
 
       - name: Build Debug APK
+        working-directory: ./banggal-hymn-apk-kit
         run: |
           yes | buildozer -v android debug
 
@@ -52,5 +53,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: banggal-hymn-apk
-          path: bin/*.apk
+          path: banggal-hymn-apk-kit/bin/*.apk
           retention-days: 30
