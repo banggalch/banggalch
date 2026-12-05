@@ -44,12 +44,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install "cython<3.0" buildozer virtualenv
 
-      - name: Pre-install Android build-tools 34.0.0
+      - name: Pre-install Android build-tools 34.0.0 and link tools
         run: |
           mkdir -p ~/.buildozer/android/platform/android-sdk
           SDKMGR=$(find $ANDROID_HOME -name "sdkmanager" | head -n 1)
-          yes | $SDKMGR --sdk_root=$HOME/.buildozer/android/platform/android-sdk --licenses
-          $SDKMGR --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0" "platform-tools" "platforms;android-33"
+          CMDTOOLS_DIR=$(dirname $(dirname "$SDKMGR"))
+          cp -r "$CMDTOOLS_DIR" ~/.buildozer/android/platform/android-sdk/tools
+          yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk --licenses
+          ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0" "platform-tools" "platforms;android-33"
 
       - name: Build Debug APK
         working-directory: ./banggal-hymn-apk-kit
