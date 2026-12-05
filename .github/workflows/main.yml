@@ -53,9 +53,12 @@ jobs:
           yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk --licenses
           ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0" "platform-tools" "platforms;android-33"
 
-      - name: Build Debug APK
+            - name: Build Debug APK
         working-directory: ./banggal-hymn-apk-kit
+        env:
+          JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
         run: |
+          export PATH=$JAVA_HOME/bin:$PATH
           yes | buildozer -v android debug
 
       - name: Upload APK artifact
