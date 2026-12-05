@@ -35,9 +35,9 @@ jobs:
           path: |
             banggal-hymn-apk-kit/.buildozer
             ~/.buildozer
-          key: ${{ runner.os }}-buildozer-v2-${{ hashFiles('banggal-hymn-apk-kit/buildozer.spec') }}
+          key: ${{ runner.os }}-buildozer-v3-${{ hashFiles('banggal-hymn-apk-kit/buildozer.spec') }}
           restore-keys: |
-            ${{ runner.os }}-buildozer-v2-
+            ${{ runner.os }}-buildozer-v3-
 
       - name: Install Buildozer and Cython
         run: |
@@ -52,6 +52,15 @@ jobs:
           cp -r "$CMDTOOLS_DIR" ~/.buildozer/android/platform/android-sdk/tools
           yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk --licenses
           ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0" "platform-tools" "platforms;android-33"
+
+      - name: Patch python-for-android pip upgrade bug
+        working-directory: ./banggal-hymn-apk-kit
+        run: |
+          mkdir -p .buildozer/android/platform
+          if [ ! -d ".buildozer/android/platform/python-for-android" ]; then
+            git clone -b master --single-branch https://github.com .buildozer/android/platform/python-for-android
+          fi
+          sed -i 's/pip install -U pip/pip install "pip<24.1" "setuptools<70.0"/g' .buildozer/android/platform/python-for-android/pythonforandroid/build.py
 
       - name: Build Debug APK
         working-directory: ./banggal-hymn-apk-kit
