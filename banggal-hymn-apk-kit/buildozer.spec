@@ -19,7 +19,7 @@ source.include_exts = py,png,jpg,kv,atlas,ttf,otf,json
 version = 1.1.0
 
 # (list) Application requirements
-requirements = python3==3.11.5,kivy==2.3.0,pyjnius,android
+requirements = hostpython3==3.11.5,python3==3.11.5,kivy==2.3.0,pyjnius,android
 
 # (str) Supported orientation (landscape, portrait or all)
 orientation = all
