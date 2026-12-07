@@ -592,16 +592,16 @@ class HymnSearchApp(App):
         gap = max(5.0, min(dp(10), h * 0.014))
         gap_sm = max(4.0, min(dp(8), w * 0.020))
 
-        title_fs = min(dp(scale["title"]), min_dim * 0.068 * mult)
-        sub_fs = min(dp(scale["subtitle"]), min_dim * 0.044 * mult)
-        ctrl_fs = min(dp(16), min_dim * 0.040)
-        input_fs = min(dp(scale["input"]), min_dim * 0.056 * mult)
-        btn_fs = min(dp(scale["button"]), min_dim * 0.046 * mult)
-        item_num_fs = min(dp(scale["item_num"]), min_dim * 0.056 * mult)
-        item_title_fs = min(dp(scale["item_title"]), min_dim * 0.052 * mult)
+        title_fs = min(dp(scale["title"]), min_dim * 0.055 * min(1.05, mult))
+        sub_fs = min(dp(scale["subtitle"]), min_dim * 0.042 * mult)
+        ctrl_fs = min(dp(16), min_dim * 0.039)
+        input_fs = min(dp(scale["input"]), min_dim * 0.054 * mult)
+        btn_fs = min(dp(scale["button"]), min_dim * 0.045 * mult)
+        item_num_fs = min(dp(scale["item_num"]), min_dim * 0.054 * mult)
+        item_title_fs = min(dp(scale["item_title"]), min_dim * 0.050 * mult)
         ext_fs = min(dp(scale["subtitle"]), min_dim * 0.038 * mult)
         status_fs = min(dp(scale["status"]), min_dim * 0.040 * mult)
-        keypad_fs = min(dp(scale["keypad"]), min_dim * 0.066 * mult)
+        keypad_fs = min(dp(scale["keypad"]), min_dim * 0.062 * mult)
 
         if is_portrait:
             ctrl_h = max(title_fs * 1.6, min(dp(42), h * 0.068))
@@ -615,16 +615,22 @@ class HymnSearchApp(App):
 
             keypad_h = min(dp(205), h * 0.285)
             keypad_go_h = max(btn_fs * 1.85, keypad_h * 0.24)
+            est_key_h = max(dp(22), (keypad_h - keypad_go_h - pad_card * 1.6 - gap_sm * 2.5) / 2.0)
+            keypad_fs = min(keypad_fs, est_key_h * 0.56)
         else:
-            # 스마트폰 가로 모드
-            ctrl_h = max(ctrl_fs * 1.9, min(dp(38), h * 0.11))
-            header_h = max(title_fs * 1.6 + pad_card * 1.4, h * 0.16)
-            input_h = max(input_fs * 1.65, min(dp(44), h * 0.13))
-            search_h = input_h + pad_card * 1.4
-            keypad_h = h * 0.60
-            keypad_go_h = max(btn_fs * 1.8, h * 0.12)
+            # 스마트폰 가로 모드: 높이가 낮으므로 헤더/검색창을 컴팩트하게 유지하고 키패드 4x3 배치
+            ctrl_h = max(ctrl_fs * 1.75, min(dp(36), h * 0.11))
+            header_h = max(title_fs * 1.5 + sub_fs * 1.35 + pad_card * 1.2, h * 0.17)
+            header_h = min(header_h, h * 0.20)
+            input_h = max(input_fs * 1.55, min(dp(42), h * 0.125))
+            search_h = min(input_h + pad_card * 1.3, h * 0.19)
+            body_avail_h = max(dp(110), h - header_h - search_h - pad_outer * 2 - gap * 2)
+            keypad_h = body_avail_h
+            keypad_go_h = max(dp(24), min(dp(38), body_avail_h * 0.21))
+            est_key_h = max(dp(18), (body_avail_h - keypad_go_h - pad_card * 1.4 - gap_sm * 2.5) / 3.0)
+            keypad_fs = min(keypad_fs, est_key_h * 0.56)
 
-        row_h = max(item_title_fs * 2.15, min(dp(scale["row_h"]), h * (0.105 if is_portrait else 0.16)))
+        row_h = max(item_title_fs * 2.1, min(dp(scale["row_h"]), h * (0.105 if is_portrait else 0.165)))
 
         return {
             "is_compact": True,
@@ -648,6 +654,7 @@ class HymnSearchApp(App):
             "ext_fs": ext_fs,
             "status_fs": status_fs,
             "keypad_fs": keypad_fs,
+            "est_key_h": est_key_h,
             "header_h": header_h,
             "ctrl_h": ctrl_h,
             "input_h": input_h,
@@ -656,7 +663,7 @@ class HymnSearchApp(App):
             "num_w": max(item_num_fs * 3.1, w * (0.19 if is_portrait else 0.13)),
             "action_w": max(ext_fs * 3.6, w * (0.17 if is_portrait else 0.11)),
             "clear_w": max(ctrl_fs * 3.6, w * (0.17 if is_portrait else 0.10)),
-            "keypad_w": w * 0.34,
+            "keypad_w": w * 0.40,
             "keypad_h": keypad_h,
             "keypad_go_h": keypad_go_h,
         }
@@ -784,12 +791,12 @@ class HymnSearchApp(App):
 
             self.header_sub = Label(
                 text=self.get_compact_summary(),
-                font_size=m["sub_fs"],
+                font_size=m["sub_fs"] * 0.92,
                 font_name=font_main,
                 bold=bold,
                 color=theme["muted"],
                 size_hint_x=None,
-                width=Window.width * 0.24,
+                width=Window.width * 0.20,
                 halign="right",
                 valign="middle",
                 shorten=True,
@@ -808,7 +815,7 @@ class HymnSearchApp(App):
                 border_color=theme["border"],
                 radius_px=m["radius_sm"],
                 size_hint_x=None,
-                width=max(m["ctrl_fs"] * 3.8, Window.width * 0.18),
+                width=max(m["ctrl_fs"] * 3.5, Window.width * 0.16),
             )
             settings_btn.bind(on_release=self.open_settings_modal)
             top_line.add_widget(settings_btn)
@@ -1162,6 +1169,14 @@ class HymnSearchApp(App):
                 "1", "2", "3", "4", "5", "지움",
                 "6", "7", "8", "9", "0", "전체",
             ]
+        elif is_compact:
+            # 스마트폰 가로 모드: 높이가 낮으므로 4열 3행으로 넉넉한 버튼 높이 확보
+            grid = GridLayout(cols=4, spacing=m["gap_sm"] * 0.65)
+            keys = [
+                "1", "2", "3", "지움",
+                "4", "5", "6", "전체",
+                "7", "8", "9", "0",
+            ]
         else:
             grid = GridLayout(cols=3, spacing=m["gap_sm"] * 0.8)
             keys = [
@@ -1171,7 +1186,13 @@ class HymnSearchApp(App):
                 "지움", "0", "전체",
             ]
 
-        action_fs = min(m["btn_fs"] * 0.88, m["keypad_fs"] * 0.82)
+        action_fs = min(m["btn_fs"] * 0.85, m["keypad_fs"] * 0.78)
+        if is_compact and "est_key_h" in m:
+            action_fs = min(
+                action_fs,
+                m["est_key_h"] * 0.44,
+                (m["keypad_w"] / 4.0) * 0.36 if not is_portrait else action_fs,
+            )
 
         for k in keys:
             is_action = k in ("지움", "전체")
@@ -1196,9 +1217,10 @@ class HymnSearchApp(App):
 
         card.add_widget(grid)
 
+        go_fs = min(m["btn_fs"], m["keypad_go_h"] * 0.48) if is_compact else m["btn_fs"]
         go_btn = StyledButton(
             text="바로 실행 ▶",
-            font_size=m["btn_fs"],
+            font_size=go_fs,
             font_name=FONT_BOLD,
             bold=True,
             color=theme["accent_text"],
