@@ -618,17 +618,22 @@ class HymnSearchApp(App):
             est_key_h = max(dp(22), (keypad_h - keypad_go_h - pad_card * 1.6 - gap_sm * 2.5) / 2.0)
             keypad_fs = min(keypad_fs, est_key_h * 0.56)
         else:
-            # 스마트폰 가로 모드: 높이가 낮으므로 헤더/검색창을 컴팩트하게 유지하고 키패드 4x3 배치
-            ctrl_h = max(ctrl_fs * 1.75, min(dp(36), h * 0.11))
-            header_h = max(title_fs * 1.5 + sub_fs * 1.35 + pad_card * 1.2, h * 0.17)
-            header_h = min(header_h, h * 0.20)
-            input_h = max(input_fs * 1.55, min(dp(42), h * 0.125))
-            search_h = min(input_h + pad_card * 1.3, h * 0.19)
-            body_avail_h = max(dp(110), h - header_h - search_h - pad_outer * 2 - gap * 2)
+            # 스마트폰 가로 모드: 헤더/검색창/바로실행 버튼을 슬림하게 줄여 숫자패드 버튼과 숫자를 크게 확보
+            ctrl_h = max(ctrl_fs * 1.7, min(dp(34), h * 0.10))
+            header_h = max(title_fs * 1.45 + sub_fs * 1.25 + pad_card * 0.9, h * 0.155)
+            header_h = min(header_h, h * 0.18)
+            search_h = max(dp(38), min(h * 0.17, input_fs * 1.85 + pad_card * 0.9))
+            input_h = max(dp(26), search_h - pad_card * 0.9)
+            input_fs = min(input_fs, input_h * 0.54)
+
+            body_avail_h = max(dp(120), h - header_h - search_h - pad_outer * 2 - gap * 2)
             keypad_h = body_avail_h
-            keypad_go_h = max(dp(24), min(dp(38), body_avail_h * 0.21))
-            est_key_h = max(dp(18), (body_avail_h - keypad_go_h - pad_card * 1.4 - gap_sm * 2.5) / 3.0)
-            keypad_fs = min(keypad_fs, est_key_h * 0.56)
+            # '바로 실행' 버튼을 빨간박스처럼 슬림하게 유지해 3행 숫자 버튼 높이 최대화
+            keypad_go_h = max(dp(20), min(dp(27), body_avail_h * 0.125))
+            kp_pad_v = max(4.0, pad_xs * 1.2)
+            kp_gap = max(3.0, gap_sm * 0.5)
+            est_key_h = max(dp(22), (body_avail_h - keypad_go_h - kp_pad_v * 2 - kp_gap * 3.0) / 3.0)
+            keypad_fs = min(dp(scale["keypad"]) * 1.25, est_key_h * 0.62, (w * 0.44 / 4.0) * 0.50)
 
         row_h = max(item_title_fs * 2.1, min(dp(scale["row_h"]), h * (0.105 if is_portrait else 0.165)))
 
@@ -663,7 +668,7 @@ class HymnSearchApp(App):
             "num_w": max(item_num_fs * 3.1, w * (0.19 if is_portrait else 0.13)),
             "action_w": max(ext_fs * 3.6, w * (0.17 if is_portrait else 0.11)),
             "clear_w": max(ctrl_fs * 3.6, w * (0.17 if is_portrait else 0.10)),
-            "keypad_w": w * 0.40,
+            "keypad_w": w * 0.44,
             "keypad_h": keypad_h,
             "keypad_go_h": keypad_go_h,
         }
@@ -964,26 +969,27 @@ class HymnSearchApp(App):
         main_box.add_widget(header)
 
         # ---- 검색 입력 카드 ----
+        search_card_pad_v = m["pad_card"] * (0.42 if (is_compact and not is_portrait) else 0.65)
         search_card = RoundedCard(
             bg_color=theme["surface"],
             border_color=theme["border"],
             radius_px=m["radius_lg"],
             orientation="vertical" if is_portrait else "horizontal",
-            padding=[m["pad_card"], m["pad_card"] * 0.65, m["pad_card"], m["pad_card"] * 0.65],
+            padding=[m["pad_card"], search_card_pad_v, m["pad_card"], search_card_pad_v],
             spacing=m["gap_sm"],
             size_hint_y=None,
             height=m["search_h"],
         )
 
+        wrap_pad_v = max(1.5, dp(2)) if is_compact else m["pad_xs"] * 0.45
         input_wrap = RoundedCard(
             bg_color=theme["input_bg"],
             border_color=theme["border"],
             radius_px=m["radius_sm"],
             orientation="horizontal",
-            padding=[m["pad_sm"], m["pad_xs"] * 0.5, m["pad_xs"], m["pad_xs"] * 0.5],
+            padding=[m["pad_sm"], wrap_pad_v, m["pad_xs"], wrap_pad_v],
         )
 
-        v_pad = max(2.0, (m["input_h"] - m["input_fs"] * 1.35) * 0.45)
         self.entry = TextInput(
             text=current_query,
             multiline=False,
@@ -996,8 +1002,19 @@ class HymnSearchApp(App):
             background_normal="",
             background_active="",
             background_color=(0, 0, 0, 0),
-            padding=[m["pad_xs"], v_pad],
+            padding=[m["pad_xs"], 2, m["pad_xs"], 2],
         )
+
+        def _sync_entry_padding(inst, *args):
+            line_h = max(float(inst.line_height or 0), inst.font_size * 1.25)
+            avail = max(0.0, float(inst.height) - line_h)
+            top_p = max(1.0, avail * 0.48)
+            bot_p = max(1.0, avail - top_p)
+            inst.padding = [m["pad_xs"], top_p, m["pad_xs"], bot_p]
+            inst.scroll_y = 0
+
+        self.entry.bind(height=_sync_entry_padding, line_height=_sync_entry_padding)
+        Clock.schedule_once(lambda dt: _sync_entry_padding(self.entry), 0)
         self.entry.bind(on_text_validate=self.search_hymn)
         self.entry.bind(text=self.on_query_change)
         input_wrap.add_widget(self.entry)
@@ -1134,14 +1151,26 @@ class HymnSearchApp(App):
     def build_keypad_card(self, theme, m, bold):
         is_portrait = m["is_portrait"]
         is_compact = m["is_compact"]
+        compact_land = is_compact and not is_portrait
+
+        kp_pad = (
+            [m["pad_sm"], max(4.0, m["pad_xs"] * 1.2)]
+            if compact_land
+            else m["pad_card"] * 0.8
+        )
+        kp_space = (
+            max(3.0, m["gap_sm"] * 0.5)
+            if compact_land
+            else m["gap_sm"] * 0.8
+        )
 
         card = RoundedCard(
             bg_color=theme["surface"],
             border_color=theme["border"],
             radius_px=m["radius_lg"],
             orientation="vertical",
-            padding=m["pad_card"] * 0.8,
-            spacing=m["gap_sm"] * 0.8,
+            padding=kp_pad,
+            spacing=kp_space,
             size_hint_x=1 if is_portrait else None,
             size_hint_y=None if is_portrait else 1,
             width=m["keypad_w"] if not is_portrait else dp(100),
@@ -1171,7 +1200,7 @@ class HymnSearchApp(App):
             ]
         elif is_compact:
             # 스마트폰 가로 모드: 높이가 낮으므로 4열 3행으로 넉넉한 버튼 높이 확보
-            grid = GridLayout(cols=4, spacing=m["gap_sm"] * 0.65)
+            grid = GridLayout(cols=4, spacing=max(3.0, m["gap_sm"] * 0.5))
             keys = [
                 "1", "2", "3", "지움",
                 "4", "5", "6", "전체",
@@ -1199,8 +1228,8 @@ class HymnSearchApp(App):
             btn = StyledButton(
                 text=k,
                 font_size=action_fs if is_action else m["keypad_fs"],
-                font_name=FONT_BOLD if bold else FONT_REGULAR,
-                bold=bold,
+                font_name=FONT_BOLD if (bold or not is_action) else FONT_REGULAR,
+                bold=(bold or not is_action),
                 color=theme["muted"] if is_action else theme["text"],
                 bg_color=theme["surface_alt"],
                 down_color=theme["surface_down"],
@@ -1217,7 +1246,7 @@ class HymnSearchApp(App):
 
         card.add_widget(grid)
 
-        go_fs = min(m["btn_fs"], m["keypad_go_h"] * 0.48) if is_compact else m["btn_fs"]
+        go_fs = min(m["btn_fs"] * 0.92, m["keypad_go_h"] * 0.52) if compact_land else m["btn_fs"]
         go_btn = StyledButton(
             text="바로 실행 ▶",
             font_size=go_fs,
@@ -1264,13 +1293,16 @@ class HymnSearchApp(App):
 
     def keypad_append(self, digit):
         self.entry.text = (self.entry.text or "") + digit
+        self.entry.scroll_y = 0
 
     def keypad_backspace(self):
         if self.entry.text:
             self.entry.text = self.entry.text[:-1]
+            self.entry.scroll_y = 0
 
     def clear_query(self, *args):
         self.entry.text = ""
+        self.entry.scroll_y = 0
         self.refresh_visible_list("")
 
     def get_status_summary(self):
@@ -1584,6 +1616,7 @@ class HymnSearchApp(App):
     # --------------------------------
 
     def on_query_change(self, instance, value):
+        Clock.schedule_once(lambda dt: setattr(instance, "scroll_y", 0), 0)
         if self._search_trigger is not None:
             self._search_trigger.cancel()
         self._search_trigger = Clock.schedule_once(
