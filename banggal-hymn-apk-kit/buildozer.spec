@@ -19,7 +19,7 @@ source.include_exts = py,png,jpg,kv,atlas,ttf,otf,json
 version = 1.1.0
 
 # (list) Application requirements
-requirements = hostpython3==3.11.5,python3==3.11.5,kivy==2.3.0,pyjnius,android
+requirements = python3,kivy==2.3.0,pyjnius,android
 
 # (str) Supported orientation (landscape, portrait or all)
 orientation = all
@@ -29,7 +29,6 @@ fullscreen = 0
 
 # (int) Target Android API, should be as high as possible.
 android.api = 33
-android.build_tools = 34.0.0
 
 # (int) Minimum API your APK / AAB will support.
 android.minapi = 24

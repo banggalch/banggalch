@@ -123,6 +123,7 @@ DEFAULT_SETTINGS = {
 FONT_SCALES = {
     "normal": {
         "label": "보통",
+        "mult": 0.88,
         "title": 24,
         "subtitle": 15,
         "input": 21,
@@ -136,6 +137,7 @@ FONT_SCALES = {
     },
     "large": {
         "label": "크게",
+        "mult": 1.00,
         "title": 30,
         "subtitle": 18,
         "input": 25,
@@ -149,6 +151,7 @@ FONT_SCALES = {
     },
     "xlarge": {
         "label": "아주 크게",
+        "mult": 1.12,
         "title": 36,
         "subtitle": 21,
         "input": 29,
@@ -233,13 +236,13 @@ class RoundedCard(BoxLayout):
         self,
         bg_color=(0.15, 0.18, 0.24, 1),
         border_color=None,
-        radius=16,
+        radius_px=16,
         **kwargs
     ):
         super().__init__(**kwargs)
         self._bg_color = bg_color
         self._border_color = border_color
-        self._radius = dp(radius)
+        self._radius = radius_px
 
         with self.canvas.before:
             self._bg_instruction = Color(*self._bg_color)
@@ -254,7 +257,7 @@ class RoundedCard(BoxLayout):
                     rounded_rectangle=(
                         self.x, self.y, self.width, self.height, self._radius
                     ),
-                    width=dp(1)
+                    width=max(1.0, dp(1))
                 )
             else:
                 self._bd_instruction = None
@@ -263,11 +266,13 @@ class RoundedCard(BoxLayout):
         self.bind(pos=self._sync_canvas, size=self._sync_canvas)
 
     def _sync_canvas(self, *args):
+        r = min(self._radius, max(2.0, min(self.width, self.height) * 0.35))
         self._rect.pos = self.pos
         self._rect.size = self.size
+        self._rect.radius = [r]
         if self._line is not None:
             self._line.rounded_rectangle = (
-                self.x, self.y, self.width, self.height, self._radius
+                self.x, self.y, self.width, self.height, r
             )
 
 
@@ -279,7 +284,7 @@ class StyledButton(Button):
         bg_color=(0.23, 0.51, 0.96, 1),
         down_color=(0.15, 0.39, 0.92, 1),
         border_color=None,
-        radius=12,
+        radius_px=12,
         **kwargs
     ):
         kwargs.setdefault("background_normal", "")
@@ -290,7 +295,7 @@ class StyledButton(Button):
         self._bg_normal = bg_color
         self._bg_down = down_color
         self._border_color = border_color
-        self._radius = dp(radius)
+        self._radius = radius_px
 
         with self.canvas.before:
             self._color_instr = Color(*self._bg_normal)
@@ -305,7 +310,7 @@ class StyledButton(Button):
                     rounded_rectangle=(
                         self.x, self.y, self.width, self.height, self._radius
                     ),
-                    width=dp(1)
+                    width=max(1.0, dp(1))
                 )
             else:
                 self._bd_instr = None
@@ -314,11 +319,13 @@ class StyledButton(Button):
         self.bind(pos=self._sync, size=self._sync, state=self._sync_state)
 
     def _sync(self, *args):
+        r = min(self._radius, max(2.0, min(self.width, self.height) * 0.32))
         self._rect.pos = self.pos
         self._rect.size = self.size
+        self._rect.radius = [r]
         if self._line is not None:
             self._line.rounded_rectangle = (
-                self.x, self.y, self.width, self.height, self._radius
+                self.x, self.y, self.width, self.height, r
             )
 
     def _sync_state(self, *args):
@@ -336,22 +343,27 @@ class HymnRowButton(ButtonBehavior, BoxLayout):
         hymn_title,
         ext_label,
         theme,
-        scale,
+        metrics,
         bold_mode,
         on_pick,
         **kwargs
     ):
         super().__init__(
             orientation="horizontal",
-            padding=[dp(14), dp(10), dp(16), dp(10)],
-            spacing=dp(14),
+            padding=[
+                metrics["pad_sm"],
+                metrics["pad_xs"],
+                metrics["pad_sm"],
+                metrics["pad_xs"],
+            ],
+            spacing=metrics["gap_sm"],
             size_hint_y=None,
-            height=dp(scale["row_h"]),
+            height=metrics["row_h"],
             **kwargs
         )
 
         self._theme = theme
-        self._radius = dp(14)
+        self._radius = metrics["radius_md"]
         self._on_pick = on_pick
 
         with self.canvas.before:
@@ -366,7 +378,7 @@ class HymnRowButton(ButtonBehavior, BoxLayout):
                 rounded_rectangle=(
                     self.x, self.y, self.width, self.height, self._radius
                 ),
-                width=dp(1)
+                width=max(1.0, dp(1))
             )
 
         self.bind(pos=self._sync, size=self._sync, state=self._sync_state)
@@ -376,14 +388,14 @@ class HymnRowButton(ButtonBehavior, BoxLayout):
         # 번호 배지 박스
         num_box = RoundedCard(
             bg_color=theme["badge_bg"],
-            radius=10,
+            radius_px=metrics["radius_sm"],
             size_hint_x=None,
-            width=dp(96 if scale["item_num"] < 26 else 112),
-            padding=[dp(8), dp(4)],
+            width=metrics["num_w"],
+            padding=[metrics["pad_xs"], metrics["pad_xs"] * 0.5],
         )
         num_label = Label(
             text=hymn_num,
-            font_size=dp(scale["item_num"]),
+            font_size=metrics["item_num_fs"],
             font_name=FONT_BOLD,
             bold=True,
             color=theme["badge_text"],
@@ -399,7 +411,7 @@ class HymnRowButton(ButtonBehavior, BoxLayout):
         # 찬송가 제목
         title_label = Label(
             text=hymn_title,
-            font_size=dp(scale["item_title"]),
+            font_size=metrics["item_title_fs"],
             font_name=font_name,
             bold=bold_mode,
             color=theme["text"],
@@ -415,13 +427,13 @@ class HymnRowButton(ButtonBehavior, BoxLayout):
 
         # 우측 확장자 + 실행 표시
         action_label = Label(
-            text="%s  ▶" % ext_label,
-            font_size=dp(scale["subtitle"]),
+            text="%s ▶" % ext_label,
+            font_size=metrics["ext_fs"],
             font_name=FONT_BOLD if bold_mode else FONT_REGULAR,
             bold=bold_mode,
             color=theme["accent"],
             size_hint_x=None,
-            width=dp(90),
+            width=metrics["action_w"],
             halign="right",
             valign="middle",
         )
@@ -431,10 +443,12 @@ class HymnRowButton(ButtonBehavior, BoxLayout):
         self.add_widget(action_label)
 
     def _sync(self, *args):
+        r = min(self._radius, max(2.0, min(self.width, self.height) * 0.32))
         self._rect.pos = self.pos
         self._rect.size = self.size
+        self._rect.radius = [r]
         self._line.rounded_rectangle = (
-            self.x, self.y, self.width, self.height, self._radius
+            self.x, self.y, self.width, self.height, r
         )
 
     def _sync_state(self, *args):
@@ -467,7 +481,7 @@ def split_hymn_name(filename):
 
 
 # ------------------------------------------------
-# 4. 메인 애플리케이션 (가로/세로 자동 회전 지원)
+# 4. 메인 애플리케이션 (태블릿 + 스마트폰 / 가로·세로 자동 대응)
 # ------------------------------------------------
 class HymnSearchApp(App):
 
@@ -479,7 +493,7 @@ class HymnSearchApp(App):
         self.busy = False
         self._search_trigger = None
         self._resize_trigger = None
-        self._last_is_portrait = Window.height > Window.width
+        self._last_size = (Window.width, Window.height)
 
         self.settings = self.load_settings()
         self.folder_uri = self.settings.get("folder_uri")
@@ -505,15 +519,147 @@ class HymnSearchApp(App):
         return self.root_container
 
     def on_window_resize(self, window, size):
-        is_portrait = size[1] > size[0]
-        if is_portrait != self._last_is_portrait:
-            self._last_is_portrait = is_portrait
+        if (
+            abs(size[0] - self._last_size[0]) > 4
+            or abs(size[1] - self._last_size[1]) > 4
+        ):
+            self._last_size = (size[0], size[1])
             if self._resize_trigger is not None:
                 self._resize_trigger.cancel()
             self._resize_trigger = Clock.schedule_once(
                 lambda dt: self.render_ui(),
-                0.06
+                0.08
             )
+
+    # --------------------------------
+    # 화면 크기에 맞춘 반응형 치수 계산 (태블릿 vs 스마트폰)
+    # --------------------------------
+
+    def compute_metrics(self):
+        w = max(200.0, float(Window.width))
+        h = max(320.0, float(Window.height))
+        is_portrait = h > w
+        min_dim = min(w, h)
+
+        # 스마트폰/소형 화면 판별: dp 기준 최소 변이 500dp 미만 또는 높이가 560dp 미만
+        is_compact = (min_dim < dp(500)) or (h < dp(560))
+
+        scale = self.get_scale()
+        mult = scale["mult"]
+
+        if not is_compact:
+            # 갤럭시 탭 (기존 태블릿 비율 100% 유지)
+            return {
+                "is_compact": False,
+                "is_portrait": is_portrait,
+                "pad_outer": dp(14 if is_portrait else 22),
+                "pad_card": dp(14 if is_portrait else 18),
+                "pad_sm": dp(14),
+                "pad_xs": dp(8),
+                "gap": dp(12 if is_portrait else 14),
+                "gap_sm": dp(10),
+                "radius_lg": dp(16),
+                "radius_md": dp(14),
+                "radius_sm": dp(10),
+                "title_fs": dp(scale["title"] - (2 if is_portrait else 0)),
+                "sub_fs": dp(scale["subtitle"]),
+                "ctrl_fs": dp(16 if is_portrait else 17),
+                "input_fs": dp(scale["input"]),
+                "btn_fs": dp(scale["button"]),
+                "item_num_fs": dp(scale["item_num"]),
+                "item_title_fs": dp(scale["item_title"]),
+                "ext_fs": dp(scale["subtitle"]),
+                "status_fs": dp(scale["status"]),
+                "keypad_fs": dp(scale["keypad"]),
+                "header_h": dp(124 if scale["title"] < 34 else 136) if is_portrait else dp(76 if scale["title"] < 34 else 86),
+                "ctrl_h": dp(44 if is_portrait else 48),
+                "input_h": dp(scale["input_h"]),
+                "search_h": dp(scale["input_h"] + 76) if is_portrait else dp(scale["input_h"] + 24),
+                "row_h": dp(scale["row_h"]),
+                "num_w": dp(96 if scale["item_num"] < 26 else 112),
+                "action_w": dp(90),
+                "clear_w": dp(74),
+                "keypad_w": dp(290),
+                "keypad_h": dp(230),
+                "keypad_go_h": dp(50 if is_portrait else 58),
+            }
+
+        # 스마트폰 전용 화면비 비례 치수 (고DPI 환경에서도 겹침/잘림 방지)
+        pad_outer = max(6.0, min(dp(12), w * 0.032))
+        pad_card = max(6.0, min(dp(12), w * 0.030))
+        pad_sm = max(6.0, min(dp(10), w * 0.025))
+        pad_xs = max(3.0, min(dp(6), w * 0.015))
+        gap = max(5.0, min(dp(10), h * 0.014))
+        gap_sm = max(4.0, min(dp(8), w * 0.020))
+
+        title_fs = min(dp(scale["title"]), min_dim * 0.068 * mult)
+        sub_fs = min(dp(scale["subtitle"]), min_dim * 0.044 * mult)
+        ctrl_fs = min(dp(16), min_dim * 0.040)
+        input_fs = min(dp(scale["input"]), min_dim * 0.056 * mult)
+        btn_fs = min(dp(scale["button"]), min_dim * 0.046 * mult)
+        item_num_fs = min(dp(scale["item_num"]), min_dim * 0.056 * mult)
+        item_title_fs = min(dp(scale["item_title"]), min_dim * 0.052 * mult)
+        ext_fs = min(dp(scale["subtitle"]), min_dim * 0.038 * mult)
+        status_fs = min(dp(scale["status"]), min_dim * 0.040 * mult)
+        keypad_fs = min(dp(scale["keypad"]), min_dim * 0.066 * mult)
+
+        if is_portrait:
+            ctrl_h = max(title_fs * 1.6, min(dp(42), h * 0.068))
+            header_h = max(title_fs * 1.55 + ctrl_h + pad_card * 2 + gap_sm, h * 0.175)
+            header_h = min(header_h, h * 0.21)
+
+            input_h = max(input_fs * 1.75, min(dp(48), h * 0.080))
+            btn_row_h = max(btn_fs * 1.85, min(dp(44), h * 0.072))
+            search_h = input_h + btn_row_h + pad_card * 2 + gap_sm
+            search_h = min(search_h, h * 0.21)
+
+            keypad_h = min(dp(205), h * 0.285)
+            keypad_go_h = max(btn_fs * 1.85, keypad_h * 0.24)
+        else:
+            # 스마트폰 가로 모드
+            ctrl_h = max(ctrl_fs * 1.9, min(dp(38), h * 0.11))
+            header_h = max(title_fs * 1.6 + pad_card * 1.4, h * 0.16)
+            input_h = max(input_fs * 1.65, min(dp(44), h * 0.13))
+            search_h = input_h + pad_card * 1.4
+            keypad_h = h * 0.60
+            keypad_go_h = max(btn_fs * 1.8, h * 0.12)
+
+        row_h = max(item_title_fs * 2.15, min(dp(scale["row_h"]), h * (0.105 if is_portrait else 0.16)))
+
+        return {
+            "is_compact": True,
+            "is_portrait": is_portrait,
+            "pad_outer": pad_outer,
+            "pad_card": pad_card,
+            "pad_sm": pad_sm,
+            "pad_xs": pad_xs,
+            "gap": gap,
+            "gap_sm": gap_sm,
+            "radius_lg": min(dp(14), min_dim * 0.036),
+            "radius_md": min(dp(12), min_dim * 0.030),
+            "radius_sm": min(dp(9), min_dim * 0.022),
+            "title_fs": title_fs,
+            "sub_fs": sub_fs,
+            "ctrl_fs": ctrl_fs,
+            "input_fs": input_fs,
+            "btn_fs": btn_fs,
+            "item_num_fs": item_num_fs,
+            "item_title_fs": item_title_fs,
+            "ext_fs": ext_fs,
+            "status_fs": status_fs,
+            "keypad_fs": keypad_fs,
+            "header_h": header_h,
+            "ctrl_h": ctrl_h,
+            "input_h": input_h,
+            "search_h": search_h,
+            "row_h": row_h,
+            "num_w": max(item_num_fs * 3.1, w * (0.19 if is_portrait else 0.13)),
+            "action_w": max(ext_fs * 3.6, w * (0.17 if is_portrait else 0.11)),
+            "clear_w": max(ctrl_fs * 3.6, w * (0.17 if is_portrait else 0.10)),
+            "keypad_w": w * 0.34,
+            "keypad_h": keypad_h,
+            "keypad_go_h": keypad_go_h,
+        }
 
     # --------------------------------
     # 설정 저장/불러오기
@@ -577,7 +723,7 @@ class HymnSearchApp(App):
             return True
 
     # --------------------------------
-    # UI 전체 렌더링 (가로/세로 회전 자동 대응)
+    # UI 전체 렌더링 (태블릿 + 스마트폰 / 가로·세로 자동 대응)
     # --------------------------------
 
     def render_ui(self, preserve_query=None):
@@ -588,174 +734,262 @@ class HymnSearchApp(App):
         )
 
         theme = self.get_theme()
-        scale = self.get_scale()
+        m = self.compute_metrics()
         bold = self.is_bold()
         font_main = FONT_BOLD if bold else FONT_REGULAR
-        is_portrait = Window.height > Window.width
-        self._last_is_portrait = is_portrait
+        is_portrait = m["is_portrait"]
+        is_compact = m["is_compact"]
 
         Window.clearcolor = theme["bg"]
         self.root_container.clear_widgets()
 
         main_box = BoxLayout(
             orientation="vertical",
-            padding=[
-                dp(14 if is_portrait else 22),
-                dp(14 if is_portrait else 18),
-                dp(14 if is_portrait else 22),
-                dp(14 if is_portrait else 18),
-            ],
-            spacing=dp(12 if is_portrait else 14),
+            padding=[m["pad_outer"], m["pad_outer"], m["pad_outer"], m["pad_outer"]],
+            spacing=m["gap"],
         )
 
-        # ---- 상단 헤더 바 (세로 모드에서는 2줄, 가로 모드에서는 1줄) ----
-        header_h = (
-            dp(124 if scale["title"] < 34 else 136)
-            if is_portrait
-            else dp(76 if scale["title"] < 34 else 86)
-        )
+        # ---- 상단 헤더 바 ----
         header = RoundedCard(
             bg_color=theme["surface"],
             border_color=theme["border"],
-            radius=16,
+            radius_px=m["radius_lg"],
             orientation="vertical" if is_portrait else "horizontal",
-            padding=[dp(16), dp(10), dp(14), dp(10)],
-            spacing=dp(10),
+            padding=[m["pad_card"], m["pad_card"] * 0.7, m["pad_card"], m["pad_card"] * 0.7],
+            spacing=m["gap_sm"],
             size_hint_y=None,
-            height=header_h,
+            height=m["header_h"],
         )
 
-        title_col = BoxLayout(orientation="vertical", spacing=dp(2))
-        title_lb = Label(
-            text="방갈교회 찬송가",
-            font_size=dp(scale["title"] - (2 if is_portrait else 0)),
-            font_name=FONT_BOLD,
-            bold=True,
-            color=theme["text"],
-            halign="left",
-            valign="middle",
-        )
-        title_lb.bind(size=lambda i, s: setattr(i, "text_size", s))
-
-        self.header_sub = Label(
-            text=self.get_status_summary(),
-            font_size=dp(scale["subtitle"]),
-            font_name=font_main,
-            bold=bold,
-            color=theme["muted"],
-            halign="left",
-            valign="middle",
-        )
-        self.header_sub.bind(size=lambda i, s: setattr(i, "text_size", s))
-        title_col.add_widget(title_lb)
-        title_col.add_widget(self.header_sub)
-        header.add_widget(title_col)
-
-        # 빠른 가독성 조절 바
-        quick_controls = BoxLayout(
-            orientation="horizontal",
-            spacing=dp(6 if is_portrait else 8),
-            size_hint_x=1 if is_portrait else None,
-            size_hint_y=None if is_portrait else 1,
-            height=dp(44) if is_portrait else dp(48),
-            width=dp(440) if not is_portrait else dp(100),
-            padding=[0, dp(2), 0, dp(2)],
-        )
-
-        for key, short_lbl in [
-            ("normal", "보통"),
-            ("large", "크게"),
-            ("xlarge", "특대"),
-        ]:
-            active = self.settings.get("font_scale") == key
-            btn = StyledButton(
-                text=short_lbl,
-                font_size=dp(16 if is_portrait else 17),
-                font_name=FONT_BOLD if (active or bold) else FONT_REGULAR,
-                bold=(active or bold),
-                color=theme["accent_text"] if active else theme["text"],
-                bg_color=theme["accent"] if active else theme["surface_alt"],
-                down_color=theme["accent_down"] if active else theme["surface_down"],
-                border_color=None if active else theme["border"],
-                radius=10,
-                size_hint_x=1 if is_portrait else None,
-                width=dp(72),
+        if is_compact and is_portrait:
+            # 스마트폰 세로 모드: 1행(제목 + 설정버튼), 2행(글자크기 3단계 + 굵게)
+            top_line = BoxLayout(
+                orientation="horizontal",
+                spacing=m["gap_sm"],
+                size_hint_y=1,
             )
-            btn.bind(on_release=lambda _, k=key: self.set_font_scale(k))
-            quick_controls.add_widget(btn)
+            title_lb = Label(
+                text="방갈교회 찬송가",
+                font_size=m["title_fs"],
+                font_name=FONT_BOLD,
+                bold=True,
+                color=theme["text"],
+                halign="left",
+                valign="middle",
+                shorten=True,
+                shorten_from="right",
+            )
+            title_lb.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
+            top_line.add_widget(title_lb)
 
-        bold_active = self.is_bold()
-        bold_btn = StyledButton(
-            text="굵게" if bold_active else "보통굵기",
-            font_size=dp(16 if is_portrait else 17),
-            font_name=FONT_BOLD if bold_active else FONT_REGULAR,
-            bold=bold_active,
-            color=theme["accent_text"] if bold_active else theme["text"],
-            bg_color=theme["accent"] if bold_active else theme["surface_alt"],
-            down_color=theme["accent_down"] if bold_active else theme["surface_down"],
-            border_color=None if bold_active else theme["border"],
-            radius=10,
-            size_hint_x=1.2 if is_portrait else None,
-            width=dp(90),
-        )
-        bold_btn.bind(on_release=lambda *_: self.toggle_bold_mode())
-        quick_controls.add_widget(bold_btn)
+            self.header_sub = Label(
+                text=self.get_compact_summary(),
+                font_size=m["sub_fs"],
+                font_name=font_main,
+                bold=bold,
+                color=theme["muted"],
+                size_hint_x=None,
+                width=Window.width * 0.24,
+                halign="right",
+                valign="middle",
+                shorten=True,
+            )
+            self.header_sub.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
+            top_line.add_widget(self.header_sub)
 
-        settings_btn = StyledButton(
-            text="설정" if is_portrait else "화면·폴더 설정",
-            font_size=dp(16 if is_portrait else 17),
-            font_name=FONT_BOLD if bold else FONT_REGULAR,
-            bold=bold,
-            color=theme["text"],
-            bg_color=theme["surface_alt"],
-            down_color=theme["surface_down"],
-            border_color=theme["border"],
-            radius=10,
-            size_hint_x=1.2 if is_portrait else 1,
-        )
-        settings_btn.bind(on_release=self.open_settings_modal)
-        quick_controls.add_widget(settings_btn)
+            settings_btn = StyledButton(
+                text="설정",
+                font_size=m["ctrl_fs"],
+                font_name=FONT_BOLD if bold else FONT_REGULAR,
+                bold=bold,
+                color=theme["text"],
+                bg_color=theme["surface_alt"],
+                down_color=theme["surface_down"],
+                border_color=theme["border"],
+                radius_px=m["radius_sm"],
+                size_hint_x=None,
+                width=max(m["ctrl_fs"] * 3.8, Window.width * 0.18),
+            )
+            settings_btn.bind(on_release=self.open_settings_modal)
+            top_line.add_widget(settings_btn)
+            header.add_widget(top_line)
 
-        header.add_widget(quick_controls)
+            quick_controls = BoxLayout(
+                orientation="horizontal",
+                spacing=m["gap_sm"],
+                size_hint_y=None,
+                height=m["ctrl_h"],
+            )
+            for key, short_lbl in [
+                ("normal", "보통"),
+                ("large", "크게"),
+                ("xlarge", "특대"),
+            ]:
+                active = self.settings.get("font_scale") == key
+                btn = StyledButton(
+                    text=short_lbl,
+                    font_size=m["ctrl_fs"],
+                    font_name=FONT_BOLD if (active or bold) else FONT_REGULAR,
+                    bold=(active or bold),
+                    color=theme["accent_text"] if active else theme["text"],
+                    bg_color=theme["accent"] if active else theme["surface_alt"],
+                    down_color=theme["accent_down"] if active else theme["surface_down"],
+                    border_color=None if active else theme["border"],
+                    radius_px=m["radius_sm"],
+                )
+                btn.bind(on_release=lambda _, k=key: self.set_font_scale(k))
+                quick_controls.add_widget(btn)
+
+            bold_active = self.is_bold()
+            bold_btn = StyledButton(
+                text="굵게" if bold_active else "보통굵기",
+                font_size=m["ctrl_fs"],
+                font_name=FONT_BOLD if bold_active else FONT_REGULAR,
+                bold=bold_active,
+                color=theme["accent_text"] if bold_active else theme["text"],
+                bg_color=theme["accent"] if bold_active else theme["surface_alt"],
+                down_color=theme["accent_down"] if bold_active else theme["surface_down"],
+                border_color=None if bold_active else theme["border"],
+                radius_px=m["radius_sm"],
+                size_hint_x=1.25,
+            )
+            bold_btn.bind(on_release=lambda *_: self.toggle_bold_mode())
+            quick_controls.add_widget(bold_btn)
+            header.add_widget(quick_controls)
+        else:
+            # 태블릿(가로/세로) 및 스마트폰 가로 모드
+            title_col = BoxLayout(orientation="vertical", spacing=dp(2))
+            title_lb = Label(
+                text="방갈교회 찬송가",
+                font_size=m["title_fs"],
+                font_name=FONT_BOLD,
+                bold=True,
+                color=theme["text"],
+                halign="left",
+                valign="middle",
+                shorten=True,
+                shorten_from="right",
+            )
+            title_lb.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
+
+            self.header_sub = Label(
+                text=self.get_status_summary(),
+                font_size=m["sub_fs"],
+                font_name=font_main,
+                bold=bold,
+                color=theme["muted"],
+                halign="left",
+                valign="middle",
+                shorten=True,
+                shorten_from="right",
+            )
+            self.header_sub.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
+            title_col.add_widget(title_lb)
+            title_col.add_widget(self.header_sub)
+            header.add_widget(title_col)
+
+            quick_controls = BoxLayout(
+                orientation="horizontal",
+                spacing=m["gap_sm"],
+                size_hint_x=1 if is_portrait else None,
+                size_hint_y=None if is_portrait else 1,
+                height=m["ctrl_h"],
+                width=(Window.width * 0.48 if is_compact else dp(440)) if not is_portrait else dp(100),
+                padding=[0, dp(2), 0, dp(2)],
+            )
+
+            for key, short_lbl in [
+                ("normal", "보통"),
+                ("large", "크게"),
+                ("xlarge", "특대"),
+            ]:
+                active = self.settings.get("font_scale") == key
+                btn = StyledButton(
+                    text=short_lbl,
+                    font_size=m["ctrl_fs"],
+                    font_name=FONT_BOLD if (active or bold) else FONT_REGULAR,
+                    bold=(active or bold),
+                    color=theme["accent_text"] if active else theme["text"],
+                    bg_color=theme["accent"] if active else theme["surface_alt"],
+                    down_color=theme["accent_down"] if active else theme["surface_down"],
+                    border_color=None if active else theme["border"],
+                    radius_px=m["radius_sm"],
+                    size_hint_x=1 if (is_portrait or is_compact) else None,
+                    width=dp(72),
+                )
+                btn.bind(on_release=lambda _, k=key: self.set_font_scale(k))
+                quick_controls.add_widget(btn)
+
+            bold_active = self.is_bold()
+            bold_btn = StyledButton(
+                text="굵게" if bold_active else "보통",
+                font_size=m["ctrl_fs"],
+                font_name=FONT_BOLD if bold_active else FONT_REGULAR,
+                bold=bold_active,
+                color=theme["accent_text"] if bold_active else theme["text"],
+                bg_color=theme["accent"] if bold_active else theme["surface_alt"],
+                down_color=theme["accent_down"] if bold_active else theme["surface_down"],
+                border_color=None if bold_active else theme["border"],
+                radius_px=m["radius_sm"],
+                size_hint_x=1.1 if (is_portrait or is_compact) else None,
+                width=dp(84),
+            )
+            bold_btn.bind(on_release=lambda *_: self.toggle_bold_mode())
+            quick_controls.add_widget(bold_btn)
+
+            settings_btn = StyledButton(
+                text="설정" if (is_portrait or is_compact) else "화면·폴더 설정",
+                font_size=m["ctrl_fs"],
+                font_name=FONT_BOLD if bold else FONT_REGULAR,
+                bold=bold,
+                color=theme["text"],
+                bg_color=theme["surface_alt"],
+                down_color=theme["surface_down"],
+                border_color=theme["border"],
+                radius_px=m["radius_sm"],
+                size_hint_x=1.1 if (is_portrait or is_compact) else 1,
+            )
+            settings_btn.bind(on_release=self.open_settings_modal)
+            quick_controls.add_widget(settings_btn)
+
+            header.add_widget(quick_controls)
+
         main_box.add_widget(header)
 
         # ---- 검색 입력 카드 ----
         search_card = RoundedCard(
             bg_color=theme["surface"],
             border_color=theme["border"],
-            radius=16,
+            radius_px=m["radius_lg"],
             orientation="vertical" if is_portrait else "horizontal",
-            padding=[dp(12), dp(10), dp(12), dp(10)],
-            spacing=dp(10),
+            padding=[m["pad_card"], m["pad_card"] * 0.65, m["pad_card"], m["pad_card"] * 0.65],
+            spacing=m["gap_sm"],
             size_hint_y=None,
-            height=(
-                dp(scale["input_h"] + 76)
-                if is_portrait
-                else dp(scale["input_h"] + 24)
-            ),
+            height=m["search_h"],
         )
 
         input_wrap = RoundedCard(
             bg_color=theme["input_bg"],
             border_color=theme["border"],
-            radius=12,
+            radius_px=m["radius_sm"],
             orientation="horizontal",
-            padding=[dp(12), dp(4), dp(8), dp(4)],
+            padding=[m["pad_sm"], m["pad_xs"] * 0.5, m["pad_xs"], m["pad_xs"] * 0.5],
         )
 
+        v_pad = max(2.0, (m["input_h"] - m["input_fs"] * 1.35) * 0.45)
         self.entry = TextInput(
             text=current_query,
             multiline=False,
-            font_size=dp(scale["input"]),
+            font_size=m["input_fs"],
             font_name=font_main,
-            hint_text="번호(예: 23) 또는 제목 입력",
+            hint_text="번호(예: 23) 또는 제목",
             foreground_color=theme["input_text"],
             hint_text_color=theme["hint_text"],
             cursor_color=theme["accent"],
             background_normal="",
             background_active="",
             background_color=(0, 0, 0, 0),
-            padding=[dp(4), dp((scale["input_h"] - scale["input"]) * 0.38)],
+            padding=[m["pad_xs"], v_pad],
         )
         self.entry.bind(on_text_validate=self.search_hymn)
         self.entry.bind(text=self.on_query_change)
@@ -763,15 +997,15 @@ class HymnSearchApp(App):
 
         clear_btn = StyledButton(
             text="지우기",
-            font_size=dp(16),
+            font_size=m["ctrl_fs"],
             font_name=FONT_BOLD if bold else FONT_REGULAR,
             bold=bold,
             color=theme["muted"],
             bg_color=theme["surface_alt"],
             down_color=theme["surface_down"],
-            radius=8,
+            radius_px=m["radius_sm"],
             size_hint_x=None,
-            width=dp(74),
+            width=m["clear_w"],
         )
         clear_btn.bind(on_release=self.clear_query)
         input_wrap.add_widget(clear_btn)
@@ -780,24 +1014,24 @@ class HymnSearchApp(App):
         keypad_on = bool(self.settings.get("show_keypad", True))
         btn_group = BoxLayout(
             orientation="horizontal",
-            spacing=dp(10),
+            spacing=m["gap_sm"],
             size_hint_x=1 if is_portrait else None,
             size_hint_y=None if is_portrait else 1,
-            height=dp(48) if is_portrait else dp(56),
-            width=dp(236) if not is_portrait else dp(100),
+            height=m["ctrl_h"],
+            width=(Window.width * 0.34 if is_compact else dp(236)) if not is_portrait else dp(100),
         )
 
         keypad_btn = StyledButton(
             text="숫자패드" if not keypad_on else "패드닫기",
-            font_size=dp(scale["button"] - 2),
+            font_size=m["btn_fs"] * 0.92,
             font_name=FONT_BOLD if bold else FONT_REGULAR,
             bold=bold,
             color=theme["text"],
             bg_color=theme["surface_alt"],
             down_color=theme["surface_down"],
             border_color=theme["border"],
-            radius=12,
-            size_hint_x=1 if is_portrait else None,
+            radius_px=m["radius_sm"],
+            size_hint_x=1 if (is_portrait or is_compact) else None,
             width=dp(106),
         )
         keypad_btn.bind(on_release=lambda *_: self.toggle_keypad())
@@ -805,14 +1039,14 @@ class HymnSearchApp(App):
 
         run_btn = StyledButton(
             text="실행",
-            font_size=dp(scale["button"] + 2),
+            font_size=m["btn_fs"] * 1.05,
             font_name=FONT_BOLD,
             bold=True,
             color=theme["accent_text"],
             bg_color=theme["accent"],
             down_color=theme["accent_down"],
-            radius=12,
-            size_hint_x=1.4 if is_portrait else None,
+            radius_px=m["radius_sm"],
+            size_hint_x=1.4 if (is_portrait or is_compact) else None,
             width=dp(120),
         )
         run_btn.bind(on_release=self.search_hymn)
@@ -824,48 +1058,53 @@ class HymnSearchApp(App):
         # ---- 본문 영역 (가로: 좌우 분할, 세로: 상하 분할) ----
         body_row = BoxLayout(
             orientation="vertical" if is_portrait else "horizontal",
-            spacing=dp(12 if is_portrait else 14),
+            spacing=m["gap"],
         )
 
-        list_panel = BoxLayout(orientation="vertical", spacing=dp(8))
+        list_panel = BoxLayout(orientation="vertical", spacing=m["gap_sm"] * 0.7)
 
         status_bar = BoxLayout(
             orientation="horizontal",
             size_hint_y=None,
-            height=dp(32),
-            padding=[dp(4), 0, dp(4), 0],
+            height=max(m["status_fs"] * 1.6, dp(24)),
+            padding=[m["pad_xs"], 0, m["pad_xs"], 0],
+            spacing=m["gap_sm"],
         )
         self.list_heading = Label(
             text="최근 실행 및 찬송가 목록",
-            font_size=dp(scale["status"]),
+            font_size=m["status_fs"],
             font_name=FONT_BOLD if bold else FONT_REGULAR,
             bold=bold,
             color=theme["text"],
             halign="left",
             valign="middle",
+            shorten=True,
+            shorten_from="right",
         )
-        self.list_heading.bind(size=lambda i, s: setattr(i, "text_size", s))
+        self.list_heading.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
         status_bar.add_widget(self.list_heading)
 
         self.status = Label(
             text=self.folder_status(),
-            font_size=dp(scale["status"] - 1),
+            font_size=m["status_fs"] * 0.92,
             font_name=font_main,
             bold=bold,
             color=theme["muted"],
             halign="right",
             valign="middle",
+            shorten=True,
+            shorten_from="right",
         )
-        self.status.bind(size=lambda i, s: setattr(i, "text_size", s))
+        self.status.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
         status_bar.add_widget(self.status)
         list_panel.add_widget(status_bar)
 
-        scroll = ScrollView(do_scroll_x=False, bar_width=dp(6))
+        scroll = ScrollView(do_scroll_x=False, bar_width=max(3.0, dp(4)))
         self.results_grid = GridLayout(
             cols=1,
-            spacing=dp(10),
+            spacing=m["gap_sm"],
             size_hint_y=None,
-            padding=[0, dp(2), dp(6), dp(8)],
+            padding=[0, dp(2), max(4.0, dp(4)), dp(6)],
         )
         self.results_grid.bind(
             minimum_height=self.results_grid.setter("height")
@@ -877,7 +1116,7 @@ class HymnSearchApp(App):
 
         if keypad_on:
             body_row.add_widget(
-                self.build_keypad_card(theme, scale, bold, is_portrait)
+                self.build_keypad_card(theme, m, bold)
             )
 
         main_box.add_widget(body_row)
@@ -885,29 +1124,32 @@ class HymnSearchApp(App):
 
         self.refresh_visible_list(current_query)
 
-    def build_keypad_card(self, theme, scale, bold, is_portrait):
+    def build_keypad_card(self, theme, m, bold):
+        is_portrait = m["is_portrait"]
+        is_compact = m["is_compact"]
+
         card = RoundedCard(
             bg_color=theme["surface"],
             border_color=theme["border"],
-            radius=16,
+            radius_px=m["radius_lg"],
             orientation="vertical",
-            padding=dp(12 if is_portrait else 14),
-            spacing=dp(8 if is_portrait else 10),
+            padding=m["pad_card"] * 0.8,
+            spacing=m["gap_sm"] * 0.8,
             size_hint_x=1 if is_portrait else None,
             size_hint_y=None if is_portrait else 1,
-            width=dp(290) if not is_portrait else dp(100),
-            height=dp(230) if is_portrait else dp(100),
+            width=m["keypad_w"] if not is_portrait else dp(100),
+            height=m["keypad_h"] if is_portrait else dp(100),
         )
 
-        if not is_portrait:
+        if not is_portrait and not is_compact:
             cap = Label(
                 text="빠른 번호 입력",
-                font_size=dp(scale["subtitle"] + 1),
+                font_size=m["sub_fs"] * 1.05,
                 font_name=FONT_BOLD if bold else FONT_REGULAR,
                 bold=bold,
                 color=theme["muted"],
                 size_hint_y=None,
-                height=dp(28),
+                height=dp(26),
                 halign="center",
                 valign="middle",
             )
@@ -915,13 +1157,13 @@ class HymnSearchApp(App):
             card.add_widget(cap)
 
         if is_portrait:
-            grid = GridLayout(cols=6, spacing=dp(6))
+            grid = GridLayout(cols=6, spacing=m["gap_sm"] * 0.7)
             keys = [
                 "1", "2", "3", "4", "5", "지움",
                 "6", "7", "8", "9", "0", "전체",
             ]
         else:
-            grid = GridLayout(cols=3, spacing=dp(8))
+            grid = GridLayout(cols=3, spacing=m["gap_sm"] * 0.8)
             keys = [
                 "1", "2", "3",
                 "4", "5", "6",
@@ -929,18 +1171,20 @@ class HymnSearchApp(App):
                 "지움", "0", "전체",
             ]
 
+        action_fs = min(m["btn_fs"] * 0.88, m["keypad_fs"] * 0.82)
+
         for k in keys:
             is_action = k in ("지움", "전체")
             btn = StyledButton(
                 text=k,
-                font_size=dp(scale["keypad"] if not is_action else scale["button"] - 1),
+                font_size=action_fs if is_action else m["keypad_fs"],
                 font_name=FONT_BOLD if bold else FONT_REGULAR,
                 bold=bold,
                 color=theme["muted"] if is_action else theme["text"],
                 bg_color=theme["surface_alt"],
                 down_color=theme["surface_down"],
                 border_color=theme["border"],
-                radius=12,
+                radius_px=m["radius_sm"],
             )
             if k == "지움":
                 btn.bind(on_release=lambda *_: self.keypad_backspace())
@@ -954,15 +1198,15 @@ class HymnSearchApp(App):
 
         go_btn = StyledButton(
             text="바로 실행 ▶",
-            font_size=dp(scale["button"] + 1),
+            font_size=m["btn_fs"],
             font_name=FONT_BOLD,
             bold=True,
             color=theme["accent_text"],
             bg_color=theme["accent"],
             down_color=theme["accent_down"],
-            radius=12,
+            radius_px=m["radius_sm"],
             size_hint_y=None,
-            height=dp(50 if is_portrait else 58),
+            height=m["keypad_go_h"],
         )
         go_btn.bind(on_release=self.search_hymn)
         card.add_widget(go_btn)
@@ -1014,9 +1258,16 @@ class HymnSearchApp(App):
             return "폴더 연결됨 · 목록 불러오는 중"
         return "폴더 연결됨 · 총 %d곡 준비됨" % len(self.index)
 
+    def get_compact_summary(self):
+        if not self.folder_uri:
+            return "폴더 미설정"
+        if self.index is None:
+            return "불러오는 중"
+        return "총 %d곡" % len(self.index)
+
     def folder_status(self):
         if not self.folder_uri:
-            return "설정에서 폴더를 선택하세요"
+            return "설정에서 폴더 선택"
         if self.index is not None:
             return "총 %d곡" % len(self.index)
         return "폴더 설정됨"
@@ -1027,13 +1278,16 @@ class HymnSearchApp(App):
 
     def open_settings_modal(self, *args):
         theme = self.get_theme()
-        scale = self.get_scale()
+        m = self.compute_metrics()
         bold = self.is_bold()
-        is_portrait = Window.height > Window.width
+        is_portrait = m["is_portrait"]
+
+        modal_h = min(dp(550), Window.height * 0.88)
+        row_h = max(m["ctrl_h"], min(dp(52), modal_h * 0.11))
 
         modal = ModalView(
-            size_hint=(0.92 if is_portrait else 0.84, None),
-            height=dp(550),
+            size_hint=(0.94 if (is_portrait or m["is_compact"]) else 0.84, None),
+            height=modal_h,
             background="",
             background_color=(0, 0, 0, 0.65),
         )
@@ -1041,92 +1295,97 @@ class HymnSearchApp(App):
         card = RoundedCard(
             bg_color=theme["surface"],
             border_color=theme["border"],
-            radius=20,
+            radius_px=m["radius_lg"],
             orientation="vertical",
-            padding=dp(20),
-            spacing=dp(14),
+            padding=m["pad_card"],
+            spacing=m["gap_sm"],
         )
 
-        top_row = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(44))
+        top_row = BoxLayout(
+            orientation="horizontal",
+            size_hint_y=None,
+            height=max(m["title_fs"] * 1.5, dp(34)),
+        )
         modal_title = Label(
             text="화면 가독성 및 폴더 설정",
-            font_size=dp(scale["title"] - 4),
+            font_size=m["title_fs"] * 0.88,
             font_name=FONT_BOLD,
             bold=True,
             color=theme["text"],
             halign="left",
             valign="middle",
+            shorten=True,
         )
-        modal_title.bind(size=lambda i, s: setattr(i, "text_size", s))
+        modal_title.bind(size=lambda i, s: setattr(i, "text_size", (s[0], None)))
         top_row.add_widget(modal_title)
 
         close_btn = StyledButton(
             text="닫기",
-            font_size=dp(17),
+            font_size=m["ctrl_fs"],
             font_name=FONT_BOLD,
             bold=True,
             color=theme["text"],
             bg_color=theme["surface_alt"],
             down_color=theme["surface_down"],
             border_color=theme["border"],
-            radius=10,
+            radius_px=m["radius_sm"],
             size_hint_x=None,
-            width=dp(84),
+            width=max(m["ctrl_fs"] * 3.8, Window.width * 0.16),
         )
         close_btn.bind(on_release=lambda *_: modal.dismiss())
         top_row.add_widget(close_btn)
         card.add_widget(top_row)
 
-        card.add_widget(self._setting_section_label("배경 및 고대비 테마", theme, scale, bold))
-        theme_row = BoxLayout(orientation="horizontal", spacing=dp(8), size_hint_y=None, height=dp(52))
+        card.add_widget(self._setting_section_label("배경 및 고대비 테마", theme, m, bold))
+        theme_row = BoxLayout(orientation="horizontal", spacing=m["gap_sm"], size_hint_y=None, height=row_h)
         for t_key in ("dark", "light", "contrast"):
             t_info = THEMES[t_key]
             active = self.settings.get("theme") == t_key
             btn = StyledButton(
                 text=t_info["label"],
-                font_size=dp(17),
+                font_size=m["ctrl_fs"],
                 font_name=FONT_BOLD if active else FONT_REGULAR,
                 bold=active,
                 color=theme["accent_text"] if active else theme["text"],
                 bg_color=theme["accent"] if active else theme["surface_alt"],
                 down_color=theme["accent_down"] if active else theme["surface_down"],
                 border_color=None if active else theme["border"],
-                radius=12,
+                radius_px=m["radius_sm"],
             )
             btn.bind(on_release=lambda _, k=t_key: (modal.dismiss(), self.set_theme(k)))
             theme_row.add_widget(btn)
         card.add_widget(theme_row)
 
-        card.add_widget(self._setting_section_label("글자 크기 및 굵기", theme, scale, bold))
-        font_row = BoxLayout(orientation="horizontal", spacing=dp(8), size_hint_y=None, height=dp(52))
+        card.add_widget(self._setting_section_label("글자 크기 및 굵기", theme, m, bold))
+        font_row = BoxLayout(orientation="horizontal", spacing=m["gap_sm"], size_hint_y=None, height=row_h)
         for s_key in ("normal", "large", "xlarge"):
             s_info = FONT_SCALES[s_key]
             active = self.settings.get("font_scale") == s_key
             btn = StyledButton(
                 text=s_info["label"],
-                font_size=dp(17),
+                font_size=m["ctrl_fs"],
                 font_name=FONT_BOLD if active else FONT_REGULAR,
                 bold=active,
                 color=theme["accent_text"] if active else theme["text"],
                 bg_color=theme["accent"] if active else theme["surface_alt"],
                 down_color=theme["accent_down"] if active else theme["surface_down"],
                 border_color=None if active else theme["border"],
-                radius=12,
+                radius_px=m["radius_sm"],
             )
             btn.bind(on_release=lambda _, k=s_key: (modal.dismiss(), self.set_font_scale(k)))
             font_row.add_widget(btn)
 
         bold_on = self.is_bold()
         bold_toggle = StyledButton(
-            text="굵게: ON" if bold_on else "굵게: OFF",
-            font_size=dp(17),
+            text="굵게:ON" if bold_on else "굵게:OFF",
+            font_size=m["ctrl_fs"],
             font_name=FONT_BOLD if bold_on else FONT_REGULAR,
             bold=bold_on,
             color=theme["accent_text"] if bold_on else theme["text"],
             bg_color=theme["accent"] if bold_on else theme["surface_alt"],
             down_color=theme["accent_down"] if bold_on else theme["surface_down"],
             border_color=None if bold_on else theme["border"],
-            radius=12,
+            radius_px=m["radius_sm"],
         )
         bold_toggle.bind(on_release=lambda *_: (modal.dismiss(), self.toggle_bold_mode()))
         font_row.add_widget(bold_toggle)
@@ -1134,47 +1393,47 @@ class HymnSearchApp(App):
 
         auto_on = bool(self.settings.get("auto_launch", True))
         auto_btn = StyledButton(
-            text="실행 버튼: 1순위 바로 열기 (켜짐)" if auto_on else "실행 버튼: 검색 목록만 보기 (꺼짐)",
-            font_size=dp(17),
+            text="실행 시 1순위 바로 열기: 켜짐" if auto_on else "실행 시 검색 목록만 보기 (꺼짐)",
+            font_size=m["ctrl_fs"],
             font_name=FONT_BOLD if bold else FONT_REGULAR,
             bold=bold,
             color=theme["text"],
             bg_color=theme["surface_alt"],
             down_color=theme["surface_down"],
             border_color=theme["border"],
-            radius=12,
+            radius_px=m["radius_sm"],
             size_hint_y=None,
-            height=dp(52),
+            height=row_h,
         )
         auto_btn.bind(on_release=lambda *_: (self.toggle_auto_launch(), modal.dismiss(), self.open_settings_modal()))
         card.add_widget(auto_btn)
 
-        card.add_widget(self._setting_section_label("찬송가 폴더 관리", theme, scale, bold))
-        folder_row = BoxLayout(orientation="horizontal", spacing=dp(10), size_hint_y=None, height=dp(56))
+        card.add_widget(self._setting_section_label("찬송가 폴더 관리", theme, m, bold))
+        folder_row = BoxLayout(orientation="horizontal", spacing=m["gap_sm"], size_hint_y=None, height=row_h)
 
         pick_btn = StyledButton(
             text="찬송가 폴더 설정",
-            font_size=dp(18),
+            font_size=m["btn_fs"] * 0.92,
             font_name=FONT_BOLD,
             bold=True,
             color=theme["accent_text"],
             bg_color=theme["accent"],
             down_color=theme["accent_down"],
-            radius=12,
+            radius_px=m["radius_sm"],
         )
         pick_btn.bind(on_release=lambda *_: (modal.dismiss(), self.pick_folder()))
         folder_row.add_widget(pick_btn)
 
         refresh_btn = StyledButton(
             text="목록 새로고침",
-            font_size=dp(18),
+            font_size=m["btn_fs"] * 0.92,
             font_name=FONT_BOLD if bold else FONT_REGULAR,
             bold=bold,
             color=theme["text"],
             bg_color=theme["surface_alt"],
             down_color=theme["surface_down"],
             border_color=theme["border"],
-            radius=12,
+            radius_px=m["radius_sm"],
         )
         refresh_btn.bind(on_release=lambda *_: (modal.dismiss(), self.refresh_index()))
         folder_row.add_widget(refresh_btn)
@@ -1187,26 +1446,26 @@ class HymnSearchApp(App):
         )
         hint_lb = wrapped_label(
             text=font_hint,
-            font_size=dp(14),
+            font_size=m["sub_fs"] * 0.85,
             font_name=FONT_REGULAR,
             color=theme["muted"],
             size_hint_y=None,
-            height=dp(32),
+            height=max(m["sub_fs"] * 2.1, dp(24)),
         )
         card.add_widget(hint_lb)
 
         modal.add_widget(card)
         modal.open()
 
-    def _setting_section_label(self, text, theme, scale, bold):
+    def _setting_section_label(self, text, theme, m, bold):
         lb = Label(
             text=text,
-            font_size=dp(15),
+            font_size=m["sub_fs"] * 0.92,
             font_name=FONT_BOLD if bold else FONT_REGULAR,
             bold=bold,
             color=theme["muted"],
             size_hint_y=None,
-            height=dp(24),
+            height=max(m["sub_fs"] * 1.4, dp(20)),
             halign="left",
             valign="middle",
         )
@@ -1246,8 +1505,12 @@ class HymnSearchApp(App):
             self.settings["folder_uri"] = self.folder_uri
             self.save_settings()
             self.index = None
-            self.status.text = "폴더 설정됨 · 목록 읽는 중..."
-            self.header_sub.text = self.get_status_summary()
+            self.status.text = "목록 읽는 중..."
+            self.header_sub.text = (
+                self.get_compact_summary()
+                if self.compute_metrics()["is_compact"] and self.compute_metrics()["is_portrait"]
+                else self.get_status_summary()
+            )
 
             threading.Thread(target=self.preload_worker, daemon=True).start()
         except Exception as e:
@@ -1258,8 +1521,12 @@ class HymnSearchApp(App):
             self.show_message("폴더 설정", "먼저 [찬송가 폴더 설정]을 눌러 폴더를 선택하세요.")
             return
         self.index = None
-        self.status.text = "목록 새로고침 중..."
-        self.header_sub.text = self.get_status_summary()
+        self.status.text = "새로고침 중..."
+        self.header_sub.text = (
+            self.get_compact_summary()
+            if self.compute_metrics()["is_compact"] and self.compute_metrics()["is_portrait"]
+            else self.get_status_summary()
+        )
         threading.Thread(target=self.preload_worker, daemon=True).start()
 
     def preload_worker(self):
@@ -1281,7 +1548,12 @@ class HymnSearchApp(App):
             return
         if loaded is not None:
             self.index = loaded
-            self.header_sub.text = self.get_status_summary()
+            m = self.compute_metrics()
+            self.header_sub.text = (
+                self.get_compact_summary()
+                if m["is_compact"] and m["is_portrait"]
+                else self.get_status_summary()
+            )
             self.status.text = "총 %d곡" % len(self.index)
             self.refresh_visible_list(self.entry.text)
 
@@ -1299,7 +1571,7 @@ class HymnSearchApp(App):
 
     def refresh_visible_list(self, query):
         theme = self.get_theme()
-        scale = self.get_scale()
+        m = self.compute_metrics()
         bold = self.is_bold()
 
         self.results_grid.clear_widgets()
@@ -1309,12 +1581,12 @@ class HymnSearchApp(App):
             self.list_heading.text = "시작 안내"
             empty = wrapped_label(
                 text="우측 상단 [설정] → [찬송가 폴더 설정]을 눌러\n찬송가(.pps / .ppsx) 폴더를 선택해 주세요.",
-                font_size=dp(scale["item_title"]),
+                font_size=m["item_title_fs"],
                 font_name=FONT_BOLD if bold else FONT_REGULAR,
                 bold=bold,
                 color=theme["muted"],
                 size_hint_y=None,
-                height=dp(150),
+                height=max(dp(90), m["row_h"] * 1.6),
             )
             self.results_grid.add_widget(empty)
             return
@@ -1322,7 +1594,7 @@ class HymnSearchApp(App):
         if not q:
             recents = self.settings.get("recent_hymns", [])
             if recents:
-                self.list_heading.text = "최근 실행한 찬송가 (%d곡)" % len(recents)
+                self.list_heading.text = "최근 실행 (%d곡)" % len(recents)
                 for item in recents:
                     name, uri_str = item[0], item[1]
                     num, title, ext = split_hymn_name(name)
@@ -1332,7 +1604,7 @@ class HymnSearchApp(App):
                             hymn_title=title,
                             ext_label=ext,
                             theme=theme,
-                            scale=scale,
+                            metrics=m,
                             bold_mode=bold,
                             on_pick=lambda n=name, u=uri_str: self.open_file(n, u),
                         )
@@ -1341,7 +1613,7 @@ class HymnSearchApp(App):
 
             if self.index:
                 preview = self.index[:25]
-                self.list_heading.text = "전체 찬송가 (상위 %d곡 표시)" % len(preview)
+                self.list_heading.text = "전체 찬송가 (%d곡)" % len(preview)
                 for name, uri_str in preview:
                     num, title, ext = split_hymn_name(name)
                     self.results_grid.add_widget(
@@ -1350,7 +1622,7 @@ class HymnSearchApp(App):
                             hymn_title=title,
                             ext_label=ext,
                             theme=theme,
-                            scale=scale,
+                            metrics=m,
                             bold_mode=bold,
                             on_pick=lambda n=name, u=uri_str: self.open_file(n, u),
                         )
@@ -1360,12 +1632,12 @@ class HymnSearchApp(App):
             self.list_heading.text = "찬송가 목록 준비 중"
             loading_lb = wrapped_label(
                 text="찬송가 파일 목록을 불러오고 있습니다...",
-                font_size=dp(scale["item_title"]),
+                font_size=m["item_title_fs"],
                 font_name=FONT_BOLD if bold else FONT_REGULAR,
                 bold=bold,
                 color=theme["muted"],
                 size_hint_y=None,
-                height=dp(120),
+                height=max(dp(80), m["row_h"] * 1.4),
             )
             self.results_grid.add_widget(loading_lb)
             return
@@ -1379,12 +1651,12 @@ class HymnSearchApp(App):
             self.list_heading.text = "검색 결과 (0건)"
             no_res = wrapped_label(
                 text="'%s' 에 해당하는 찬송가를 찾지 못했습니다." % q,
-                font_size=dp(scale["item_title"]),
+                font_size=m["item_title_fs"],
                 font_name=FONT_BOLD if bold else FONT_REGULAR,
                 bold=bold,
                 color=theme["muted"],
                 size_hint_y=None,
-                height=dp(130),
+                height=max(dp(80), m["row_h"] * 1.4),
             )
             self.results_grid.add_widget(no_res)
             return
@@ -1399,7 +1671,7 @@ class HymnSearchApp(App):
                     hymn_title=title,
                     ext_label=ext,
                     theme=theme,
-                    scale=scale,
+                    metrics=m,
                     bold_mode=bold,
                     on_pick=lambda n=name, u=uri_str: self.open_file(n, u),
                 )
@@ -1427,7 +1699,7 @@ class HymnSearchApp(App):
             return
 
         self.busy = True
-        self.status.text = "찬송가 검색 중..."
+        self.status.text = "검색 중..."
         threading.Thread(
             target=self.search_worker,
             args=(query,),
@@ -1456,7 +1728,12 @@ class HymnSearchApp(App):
             self.show_message("검색 오류", error)
             return
 
-        self.header_sub.text = self.get_status_summary()
+        m = self.compute_metrics()
+        self.header_sub.text = (
+            self.get_compact_summary()
+            if m["is_compact"] and m["is_portrait"]
+            else self.get_status_summary()
+        )
         self.refresh_visible_list(self.entry.text)
 
         if not results:
@@ -1472,7 +1749,7 @@ class HymnSearchApp(App):
                 self.status.text = "실행: " + name
             self.open_file(name, uri_string)
         else:
-            self.status.text = "%d건 검색됨 · 목록에서 터치하여 실행" % len(results)
+            self.status.text = "%d건 검색됨 · 터치하여 실행" % len(results)
 
     # --------------------------------
     # 검색어 비교 및 정렬
@@ -1617,17 +1894,17 @@ class HymnSearchApp(App):
             )
 
     # --------------------------------
-    # 메시지 창 (테마/큰 글씨 적용)
+    # 메시지 창 (테마/큰 글씨/화면비 적용)
     # --------------------------------
 
     def show_message(self, title, message):
         theme = self.get_theme()
-        scale = self.get_scale()
+        m = self.compute_metrics()
         bold = self.is_bold()
 
         modal = ModalView(
-            size_hint=(0.84, None),
-            height=dp(300),
+            size_hint=(0.90 if m["is_compact"] else 0.80, None),
+            height=min(dp(300), Window.height * 0.52),
             background="",
             background_color=(0, 0, 0, 0.65),
         )
@@ -1635,20 +1912,20 @@ class HymnSearchApp(App):
         card = RoundedCard(
             bg_color=theme["surface"],
             border_color=theme["border"],
-            radius=18,
+            radius_px=m["radius_lg"],
             orientation="vertical",
-            padding=dp(22),
-            spacing=dp(16),
+            padding=m["pad_card"],
+            spacing=m["gap"],
         )
 
         title_lb = Label(
             text=title,
-            font_size=dp(scale["title"] - 4),
+            font_size=m["title_fs"] * 0.88,
             font_name=FONT_BOLD,
             bold=True,
             color=theme["text"],
             size_hint_y=None,
-            height=dp(38),
+            height=max(m["title_fs"] * 1.4, dp(28)),
             halign="center",
             valign="middle",
         )
@@ -1657,7 +1934,7 @@ class HymnSearchApp(App):
 
         msg_lb = wrapped_label(
             text=message,
-            font_size=dp(scale["item_title"] - 2),
+            font_size=m["item_title_fs"] * 0.92,
             font_name=FONT_BOLD if bold else FONT_REGULAR,
             bold=bold,
             color=theme["muted"],
@@ -1666,15 +1943,15 @@ class HymnSearchApp(App):
 
         ok_btn = StyledButton(
             text="확인",
-            font_size=dp(scale["button"] + 1),
+            font_size=m["btn_fs"],
             font_name=FONT_BOLD,
             bold=True,
             color=theme["accent_text"],
             bg_color=theme["accent"],
             down_color=theme["accent_down"],
-            radius=12,
+            radius_px=m["radius_sm"],
             size_hint_y=None,
-            height=dp(54),
+            height=max(m["ctrl_h"], dp(40)),
         )
         ok_btn.bind(on_release=lambda *_: modal.dismiss())
         card.add_widget(ok_btn)
